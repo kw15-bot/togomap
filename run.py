@@ -67,9 +67,11 @@ def main():
     if a[0] == "unpack":
         return
     conf = json.loads(Path(W, "jobs.json").read_text(encoding="utf-8"))
-    if a[0] == "a":   # 入力 "名前 引数" / 空なら a / 予定(cron)なら表から
+    if a[0] in ("a", "name"):   # 入力 "名前 引数" / 空なら a / 予定(cron)なら表から
         v = (a[1] if len(a) > 1 else "").strip() or conf.get("cron", {}).get(os.environ.get("C", ""), "a")
         name, _, arg = v.partition(" ")
+        if a[0] == "name":
+            return print(name if name in conf else "x")
     else:
         name, arg = a[0], (a[1] if len(a) > 1 else "")
     job = conf[name]

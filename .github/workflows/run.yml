@@ -7,8 +7,9 @@ on:
         default: ''
 permissions:
   contents: write
+  actions: write
 concurrency:
-  group: run-${{ github.event.inputs.a || github.event.schedule || 'a' }}
+  group: run-${{ startsWith(github.event.inputs.a, 'q ') && github.run_id || (github.event.inputs.a || github.event.schedule || 'a') }}
   cancel-in-progress: false
 jobs:
   r:
@@ -20,16 +21,28 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q -r requirements.txt
+      - id: j
+        run: echo "j=$(python run.py name "$A")" >> "$GITHUB_OUTPUT"
+        env:
+          A: ${{ github.event.inputs.a }}
+          C: ${{ github.event.schedule }}
+          K1: ${{ secrets.K1 }}
+      - uses: actions/cache@v4
+        with:
+          path: _m
+          key: m-${{ steps.j.outputs.j }}-1
       - uses: actions/cache/restore@v4
         with:
           path: _c
-          key: c-${{ github.run_id }}
-          restore-keys: c-
+          key: c-${{ steps.j.outputs.j }}-${{ github.run_id }}
+          restore-keys: c-${{ steps.j.outputs.j }}-
       - id: h0
         run: echo "h=$(cat _c/* 2>/dev/null | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
-      - run: python run.py a "${{ github.event.inputs.a }}"
+      - run: python run.py a "$A"
         env:
+          A: ${{ github.event.inputs.a }}
           C: ${{ github.event.schedule }}
+          GH_TOKEN: ${{ github.token }}
           K1: ${{ secrets.K1 }}
           K2: ${{ secrets.K2 }}
           K3: ${{ secrets.K3 }}
@@ -44,11 +57,21 @@ jobs:
       - id: h1
         if: always()
         run: echo "h=$(cat _c/* 2>/dev/null | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
-      - if: always() && steps.h1.outputs.h != steps.h0.outputs.h
+      - id: s
+        if: always() && steps.h1.outputs.h != steps.h0.outputs.h
         uses: actions/cache/save@v4
         with:
           path: _c
-          key: c-${{ github.run_id }}
+          key: c-${{ steps.j.outputs.j }}-${{ github.run_id }}
+      - if: always() && steps.s.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          P: c-${{ steps.j.outputs.j }}-
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/caches?key=$P&sort=created_at&direction=desc&per_page=100" \
+            --jq '.actions_caches[1:][].id' | while read -r id; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id" > /dev/null || true
+          done
       - if: always()
         uses: actions/upload-artifact@v4
         with:
