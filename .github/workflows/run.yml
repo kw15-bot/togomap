@@ -1,0 +1,33 @@
+name: run
+on:
+  workflow_dispatch:
+    inputs:
+      a:
+        required: false
+        default: ''
+permissions:
+  contents: write
+concurrency:
+  group: run
+  cancel-in-progress: false
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1440
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - run: python run.py a "${{ github.event.inputs.a }}"
+        env:
+          K1: ${{ secrets.K1 }}
+          K2: ${{ secrets.K2 }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: l
+          path: _l.enc
+          retention-days: 3
+          if-no-files-found: ignore
