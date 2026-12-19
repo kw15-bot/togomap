@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>togomap</title>
+<link rel="manifest" href="m.webmanifest">
+<link rel="apple-touch-icon" href="i.png">
 <style>
 html,body{margin:0;height:100%;background:#f4f3ee;font-family:system-ui,sans-serif;color:#555;}
 #m{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;}
@@ -53,10 +55,11 @@ html,body{margin:0;height:100%;background:#f4f3ee;font-family:system-ui,sans-ser
       if (!pw) continue;
       m.textContent = '…';
       let a = await open('0', pw);
-      if (a){ show(a.html, pw, null, a.files); return; }
+      const page = h => /[?&]setup\b/.test(location.search) && h.files && h.files['push.html'] ? h.files['push.html'] : h.html;
+      if (a){ show(page(a), pw, null, a.files); return; }
       const x = await open('1', pw);
       if (x && (a = await open('0', x.k))){
-        show(a.html, x.k, { js: x.js, css: x.css, satHtml: x.sat, satKey: x.s || pw }, a.files);
+        show(page(a), x.k, { js: x.js, css: x.css, satHtml: x.sat, satKey: x.s || pw }, a.files);
         return;
       }
       m.textContent = '';
