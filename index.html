@@ -9,11 +9,19 @@
 <style>
 html,body{margin:0;height:100%;background:#f4f3ee;font-family:system-ui,sans-serif;color:#555;}
 #m{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;}
+#f{display:flex;flex-direction:column;gap:10px;width:min(280px,calc(100vw - 32px));}
+#f[hidden]{display:none;}
+#f label{font-size:14px;color:#444;}
+#f input{box-sizing:border-box;width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid #cfcfd4;border-radius:8px;background:#fff;color:#1f2a24;caret-color:#1f2a24;}
+#f button{font:inherit;font-size:15px;padding:10px;border-radius:8px;border:1px solid #2f9e58;background:#2f9e58;color:#fff;cursor:pointer;}
+#f button:disabled{opacity:.6;cursor:default;}
 </style>
 </head>
 <body>
-<div id="m"></div>
+<div id="m"><form id="f" autocomplete="off" hidden><label for="p">パスワードを入力してください</label><input id="p" type="password" autocomplete="current-password" required><button type="submit">開く</button></form></div>
 <script>
+// 2026-12-19: 衛星画像のダウンロードの進み具合を出すために sw.js を入れておく(通知の許可は求めない)
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 (function(){
   const m = document.getElementById('m');
   const u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -43,28 +51,29 @@ html,body{margin:0;height:100%;background:#f4f3ee;font-family:system-ui,sans-ser
     document.write(html);
     document.close();
   }
-  async function ask(){
+  // 2026-12-19: ブラウザの入力ダイアログ(見出しに「kw15-bot.github.io の内容」と出る)をやめ、ページの中の欄で聞く(ユーザー指示)
+  const f = document.getElementById('f'), p = document.getElementById('p'), go = f.querySelector('button');
+  function ask(){
     if (!(window.crypto && crypto.subtle)){ m.textContent = 'https で開いてください'; return; }
-    for (;;){
-      const pw = window.prompt('パスワードを入力してください', '');
-      if (pw === null){
-        m.textContent = '画面をタップするとパスワードを入力できます';
-        document.body.addEventListener('click', () => { m.textContent = ''; ask(); }, { once: true });
-        return;
-      }
-      if (!pw) continue;
-      m.textContent = '…';
-      let a = await open('0', pw);
-      const page = h => /[?&]setup\b/.test(location.search) && h.files && h.files['push.html'] ? h.files['push.html'] : h.html;
-      if (a){ show(page(a), pw, null, a.files); return; }
-      const x = await open('1', pw);
-      if (x && (a = await open('0', x.k))){
-        show(page(a), x.k, { js: x.js, css: x.css, satHtml: x.sat, satKey: x.s || pw }, a.files);
-        return;
-      }
-      m.textContent = '';
-    }
+    f.hidden = false;
+    p.focus();
   }
+  f.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const pw = p.value;
+    if (!pw) return;
+    go.disabled = true; p.disabled = true;
+    let a = await open('0', pw);
+    const page = h => /[?&]setup\b/.test(location.search) && h.files && h.files['push.html'] ? h.files['push.html'] : h.html;
+    if (a){ show(page(a), pw, null, a.files); return; }
+    const x = await open('1', pw);
+    if (x && (a = await open('0', x.k))){
+      show(page(a), x.k, { js: x.js, css: x.css, satHtml: x.sat, satKey: x.s || pw }, a.files);
+      return;
+    }
+    go.disabled = false; p.disabled = false;   // 違うときは何も言わずに入れ直してもらう
+    p.value = ''; p.focus();
+  });
   setTimeout(ask, 50);
 })();
 </script>
