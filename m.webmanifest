@@ -1,0 +1,13 @@
+{
+  "name": "togomap",
+  "short_name": "togomap",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f3f0",
+  "theme_color": "#268056",
+  "icons": [
+    { "src": "i.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "j.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
