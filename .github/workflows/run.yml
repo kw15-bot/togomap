@@ -8,7 +8,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: run
+  group: run-${{ github.event.inputs.a || github.event.schedule || 'a' }}
   cancel-in-progress: false
 jobs:
   r:
@@ -20,10 +20,35 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q -r requirements.txt
+      - uses: actions/cache/restore@v4
+        with:
+          path: _c
+          key: c-${{ github.run_id }}
+          restore-keys: c-
+      - id: h0
+        run: echo "h=$(cat _c/* 2>/dev/null | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
       - run: python run.py a "${{ github.event.inputs.a }}"
         env:
+          C: ${{ github.event.schedule }}
           K1: ${{ secrets.K1 }}
           K2: ${{ secrets.K2 }}
+          K3: ${{ secrets.K3 }}
+          K4: ${{ secrets.K4 }}
+          K5: ${{ secrets.K5 }}
+          K6: ${{ secrets.K6 }}
+          K7: ${{ secrets.K7 }}
+          K8: ${{ secrets.K8 }}
+          K9: ${{ secrets.K9 }}
+          K10: ${{ secrets.K10 }}
+          K11: ${{ secrets.K11 }}
+      - id: h1
+        if: always()
+        run: echo "h=$(cat _c/* 2>/dev/null | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - if: always() && steps.h1.outputs.h != steps.h0.outputs.h
+        uses: actions/cache/save@v4
+        with:
+          path: _c
+          key: c-${{ github.run_id }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:
