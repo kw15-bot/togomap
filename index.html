@@ -43,18 +43,29 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
     }
     return box[n];
   }
+  // 鍵はパスワードと salt ごとに1回だけ作る(0.enc と 1.enc は salt が共通なので、1つの鍵で両方を試せる)
+  const keys = {};
+  function keyFor(pw, salt){
+    const ck = salt + '|' + pw;
+    if (!keys[ck]) keys[ck] = crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey'])
+      .then(b => crypto.subtle.deriveKey({ name:'PBKDF2', hash:'SHA-256', salt: u(salt), iterations: 300000 },
+        b, { name:'AES-GCM', length:256 }, false, ['decrypt']));
+    return keys[ck];
+  }
+  let lastKey = null;
   async function open(n, pw){
     const d = await get(n);
     if (!d) return null;
     try {
-      const b = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
-      const k = await crypto.subtle.deriveKey({ name:'PBKDF2', hash:'SHA-256', salt: u(d.salt), iterations: 300000 },
-        b, { name:'AES-GCM', length:256 }, false, ['decrypt']);
-      return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name:'AES-GCM', iv: u(d.iv) }, k, u(d.ct))));
+      const k = await keyFor(pw, d.salt);
+      const r = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name:'AES-GCM', iv: u(d.iv) }, k, u(d.ct))));
+      lastKey = { ck: d.salt + '|300000', key: k };
+      return r;
     } catch (_) { return null; }
   }
   function show(html, pw, extra, files){
     window.__gpk = pw;
+    window.__gpkk = lastKey;   // データ(同じ salt)の復号に使う鍵。app.html がもう一度作らないように渡す
     window.__gpf = files || {};
     window.__gpx = extra;
     document.open();
