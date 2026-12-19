@@ -5,21 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>togomap</title>
 <link rel="manifest" href="m.webmanifest">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400&display=swap" rel="stylesheet">
 <link rel="apple-touch-icon" href="i.png">
 <style>
-html,body{margin:0;height:100%;background:#f4f3ee;font-family:system-ui,sans-serif;color:#555;}
-#m{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;}
+/* 2026-12-19: 下地と「画面をタップすると…」は前のビューアの入口(key-gate)と同じ明朝・色・大きさに(ユーザー指示) */
+html,body{margin:0;height:100%;background:#e9e7e0;font-family:'游明朝体','Yu Mincho','YuMincho','游明朝','Hiragino Mincho ProN','Noto Serif JP',serif;color:#5c594e;}
+#m{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:12.5px;}
 /* 2026-12-19: 前のブラウザの入力ダイアログ(暗い色)と同じ見た目。見出し「kw15-bot.github.io の内容」だけ無くした(ユーザー指示) */
-#f{position:fixed;top:8px;left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(448px,calc(100vw - 16px));
-  background:#1f1f1f;color:#e3e3e3;border-radius:12px;box-shadow:0 2px 6px 2px rgba(0,0,0,.15),0 1px 2px rgba(0,0,0,.3);padding:20px 24px 20px;
-  font-family:"Segoe UI","Yu Gothic UI","Meiryo UI",system-ui,sans-serif;font-size:13px;}
+/* 寸法・色は前のダイアログ(Chrome)のスクリーンショットから測った値。後ろの画面も前と同じく暗くする */
+body.ask::before{content:'';position:fixed;inset:0;background:rgba(0,0,0,.62);}
+#f{position:fixed;z-index:1;top:8px;left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(448px,calc(100vw - 16px));
+  background:#1f1f1f;color:#e3e3e3;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,.3);padding:20px 19px 19px;
+  font-family:"Yu Gothic UI","Meiryo UI","Segoe UI",system-ui,sans-serif;font-size:12px;}
 #f[hidden]{display:none;}
-#f label{display:block;font-size:13px;line-height:20px;margin:0 0 12px;color:#e3e3e3;}
-#f input{box-sizing:border-box;width:100%;height:36px;font:inherit;font-size:13px;padding:0 10px;border:2px solid #a8c7fa;border-radius:8px;background:#1f1f1f;color:#e3e3e3;caret-color:#e3e3e3;outline:none;}
+#f label{display:block;font-size:12px;line-height:16px;margin:0 0 10px;color:#e3e3e3;}
+#f input{box-sizing:border-box;width:100%;height:38px;font:inherit;font-size:13px;padding:0 10px;border:2px solid #a8c7fa;border-radius:8px;background:#1f1f1f;color:#e3e3e3;caret-color:#e3e3e3;outline:none;}
 #f .b{display:flex;justify-content:flex-end;gap:8px;margin-top:24px;}
-#f button{font:inherit;font-size:13px;font-weight:500;height:32px;min-width:64px;padding:0 16px;border-radius:16px;cursor:pointer;}
-#f .ok{background:#a8c7fa;border:1px solid #a8c7fa;color:#062e6f;}
-#f .no{background:transparent;border:1px solid #8e918f;color:#a8c7fa;}
+#f button{font:inherit;font-size:12px;font-weight:700;height:38px;width:84px;padding:0;border:0;border-radius:19px;cursor:pointer;}
+#f .ok{background:#a8c7fa;color:#062e6f;}
+#f .no{background:#004a77;color:#c2e7ff;}
 #f button:disabled{opacity:.6;cursor:default;}
 </style>
 </head>
@@ -63,12 +67,14 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
     if (!(window.crypto && crypto.subtle)){ m.textContent = 'https で開いてください'; return; }
     m.firstChild.nodeType === 3 && m.firstChild.remove();
     f.hidden = false;
+    document.body.classList.add('ask');
     p.focus();
   }
   // キャンセル: 前と同じく、下地を押したらもう一度聞く
   f.querySelector('.no').addEventListener('click', ev => {
     ev.stopPropagation();
     f.hidden = true; p.value = '';
+    document.body.classList.remove('ask');
     m.insertBefore(document.createTextNode('画面をタップするとパスワードを入力できます'), f);
     document.body.addEventListener('click', ask, { once: true });
   });
