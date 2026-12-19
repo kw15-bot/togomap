@@ -111,7 +111,7 @@ def main():
                 break
     Path(L + ".enc").write_bytes(enc(Path(L + ".txt").read_bytes(), key))
     Path(L + ".txt").unlink()
-    if rc and os.environ.get("GITHUB_ACTIONS"):
+    if (rc or job.get("keep")) and os.environ.get("GITHUB_ACTIONS"):   # keep: 成功しても暗号化ログを残す
         keep_log(name, Path(L + ".enc").read_bytes())
     sys.exit(rc)
 

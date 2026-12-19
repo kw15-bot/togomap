@@ -54,6 +54,7 @@ jobs:
           K9: ${{ secrets.K9 }}
           K10: ${{ secrets.K10 }}
           K11: ${{ secrets.K11 }}
+          K12: ${{ secrets.K12 }}
       - id: h1
         if: always()
         run: echo "h=$(cat _c/* 2>/dev/null | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
