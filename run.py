@@ -67,19 +67,26 @@ def main():
     if a[0] == "unpack":
         return
     conf = json.loads(Path(W, "jobs.json").read_text(encoding="utf-8"))
-    jobs = conf[a[0]]
-    arg = a[1] if len(a) > 1 and a[1] else None
-    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
-    for name, src in conf.get("env", {}).items():
-        env[name] = os.environ.get(src, "")
-    env.pop("K1", None)
-    env.pop("K2", None)
+    if a[0] == "a":   # 入力 "名前 引数" / 空なら a / 予定(cron)なら表から
+        v = (a[1] if len(a) > 1 else "").strip() or conf.get("cron", {}).get(os.environ.get("C", ""), "a")
+        name, _, arg = v.partition(" ")
+    else:
+        name, arg = a[0], (a[1] if len(a) > 1 else "")
+    job = conf[name]
+    if isinstance(job, list):
+        job = {"env": conf.get("env", {}), "run": job}
+    env = {x: y for x, y in os.environ.items() if not (x[:1] == "K" and x[1:].isdigit())}
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env["CACHE_DIR"] = str(Path("_c").resolve())
+    for n, src in job.get("env", {}).items():
+        if os.environ.get(src, ""):
+            env[n] = os.environ[src]
     for c in (["git", "config", "user.name", "github-actions[bot]"],
               ["git", "config", "user.email", "github-actions[bot]@users.noreply.github.com"]):
         subprocess.run(c, check=True)
     rc = 0
     with open(L + ".txt", "wb") as log:
-        for cmd in jobs:
+        for cmd in job["run"]:
             cmd = [(arg or x.split(":", 1)[1][:-1]) if x.startswith("{arg:") else x for x in cmd]
             rc = subprocess.run(cmd, env=env, stdout=log, stderr=subprocess.STDOUT).returncode
             if rc:
