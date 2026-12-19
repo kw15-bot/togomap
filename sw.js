@@ -28,6 +28,9 @@ self.addEventListener('message', e => {
   if (m.type === 'dl' && m.id && m.url){
     DL.set(m.id, { url: m.url, name: m.name || 'download.zip' });
     if (e.ports && e.ports[0]) e.ports[0].postMessage({ ok: true });
+  } else if (m.type === 'ping'){
+    // ダウンロード中にページから20秒ごとに届く。届くたびに sw.js が止められずに済む(長い zip が途中で切れないように)
+    if (e.waitUntil) e.waitUntil(Promise.resolve());
   } else if (m.type === 'cancel' && m.id){
     const d = DL.get(m.id);
     if (d && d.ctrl) d.ctrl.abort();
