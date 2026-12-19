@@ -58,6 +58,22 @@ def pack(key):
         Path(B).write_bytes(data)
 
 
+def keep_log(name, data):
+    """失敗したときの暗号化ログを l ブランチに置く(ジョブごとに最新の1つ)。"""
+    g = lambda *c, i=None: subprocess.run(["git", *c], input=i, capture_output=True)
+    for _ in range(3):
+        g("fetch", "-q", "origin", "+l:refs/l")
+        has = g("rev-parse", "-q", "--verify", "refs/l").returncode == 0
+        blob = g("hash-object", "-w", "--stdin", i=data).stdout.decode().strip()
+        rows = [r for r in (g("ls-tree", "refs/l").stdout.decode().splitlines() if has else [])
+                if r.split("\t", 1)[1] != name]
+        rows.append(f"100644 blob {blob}\t{name}")
+        tree = g("mktree", i=("\n".join(rows) + "\n").encode()).stdout.decode().strip()
+        c = g("commit-tree", tree, *(["-p", "refs/l"] if has else []), "-m", "x").stdout.decode().strip()
+        if g("push", "-q", "origin", f"{c}:refs/heads/l").returncode == 0:
+            return
+
+
 def main():
     a = sys.argv[1:] or ["a"]
     key = k()
@@ -95,6 +111,8 @@ def main():
                 break
     Path(L + ".enc").write_bytes(enc(Path(L + ".txt").read_bytes(), key))
     Path(L + ".txt").unlink()
+    if rc and os.environ.get("GITHUB_ACTIONS"):
+        keep_log(name, Path(L + ".enc").read_bytes())
     sys.exit(rc)
 
 
