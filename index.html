@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>togomap</title>
+<style>
+html,body{margin:0;height:100%;background:#f4f3ee;font-family:system-ui,sans-serif;color:#555;}
+#m{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;}
+</style>
+</head>
+<body>
+<div id="m"></div>
+<script>
+(function(){
+  const m = document.getElementById('m');
+  const u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const box = {};
+  async function get(n){
+    if (!(n in box)){
+      try { const r = await fetch(n + '.enc', { cache: 'no-cache' }); box[n] = r.ok ? await r.json() : null; }
+      catch (_) { box[n] = null; }
+    }
+    return box[n];
+  }
+  async function open(n, pw){
+    const d = await get(n);
+    if (!d) return null;
+    try {
+      const b = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+      const k = await crypto.subtle.deriveKey({ name:'PBKDF2', hash:'SHA-256', salt: u(d.salt), iterations: 300000 },
+        b, { name:'AES-GCM', length:256 }, false, ['decrypt']);
+      return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name:'AES-GCM', iv: u(d.iv) }, k, u(d.ct))));
+    } catch (_) { return null; }
+  }
+  function show(html, pw, extra){
+    window.__gpk = pw;
+    window.__gpx = extra;
+    document.open();
+    document.write(html);
+    document.close();
+  }
+  async function ask(){
+    if (!(window.crypto && crypto.subtle)){ m.textContent = 'https で開いてください'; return; }
+    for (;;){
+      const pw = window.prompt('パスワードを入力してください', '');
+      if (pw === null){
+        m.textContent = '画面をタップするとパスワードを入力できます';
+        document.body.addEventListener('click', () => { m.textContent = ''; ask(); }, { once: true });
+        return;
+      }
+      if (!pw) continue;
+      m.textContent = '…';
+      let a = await open('0', pw);
+      if (a){ show(a.html, pw, null); return; }
+      const x = await open('1', pw);
+      if (x && (a = await open('0', x.k))){
+        show(a.html, x.k, { js: x.js, css: x.css, satHtml: x.sat, satKey: x.s || pw });
+        return;
+      }
+      m.textContent = '';
+    }
+  }
+  setTimeout(ask, 50);
+})();
+</script>
+</body>
+</html>
