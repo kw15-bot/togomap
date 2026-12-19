@@ -33,8 +33,9 @@ html,body{margin:0;height:100%;background:#f4f3ee;font-family:system-ui,sans-ser
       return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name:'AES-GCM', iv: u(d.iv) }, k, u(d.ct))));
     } catch (_) { return null; }
   }
-  function show(html, pw, extra){
+  function show(html, pw, extra, files){
     window.__gpk = pw;
+    window.__gpf = files || {};
     window.__gpx = extra;
     document.open();
     document.write(html);
@@ -52,10 +53,10 @@ html,body{margin:0;height:100%;background:#f4f3ee;font-family:system-ui,sans-ser
       if (!pw) continue;
       m.textContent = '…';
       let a = await open('0', pw);
-      if (a){ show(a.html, pw, null); return; }
+      if (a){ show(a.html, pw, null, a.files); return; }
       const x = await open('1', pw);
       if (x && (a = await open('0', x.k))){
-        show(a.html, x.k, { js: x.js, css: x.css, satHtml: x.sat, satKey: x.s || pw });
+        show(a.html, x.k, { js: x.js, css: x.css, satHtml: x.sat, satKey: x.s || pw }, a.files);
         return;
       }
       m.textContent = '';
