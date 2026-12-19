@@ -9,16 +9,21 @@
 <style>
 html,body{margin:0;height:100%;background:#f4f3ee;font-family:system-ui,sans-serif;color:#555;}
 #m{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;}
-#f{display:flex;flex-direction:column;gap:10px;width:min(280px,calc(100vw - 32px));}
+/* 2026-12-19: 前のブラウザの入力ダイアログ(暗い色)と同じ見た目。見出し「kw15-bot.github.io の内容」だけ無くした(ユーザー指示) */
+#f{position:fixed;top:16px;left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(448px,calc(100vw - 32px));
+  background:#292a2d;color:#e8eaed;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.35);padding:20px 24px 16px;font-family:system-ui,"Segoe UI",sans-serif;}
 #f[hidden]{display:none;}
-#f label{font-size:14px;color:#444;}
-#f input{box-sizing:border-box;width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid #cfcfd4;border-radius:8px;background:#fff;color:#1f2a24;caret-color:#1f2a24;}
-#f button{font:inherit;font-size:15px;padding:10px;border-radius:8px;border:1px solid #2f9e58;background:#2f9e58;color:#fff;cursor:pointer;}
+#f label{display:block;font-size:14px;margin:0 0 12px;color:#e8eaed;}
+#f input{box-sizing:border-box;width:100%;font:inherit;font-size:14px;padding:7px 8px;border:2px solid #8ab4f8;border-radius:4px;background:#3c4043;color:#e8eaed;caret-color:#e8eaed;outline:none;}
+#f .b{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;}
+#f button{font:inherit;font-size:13px;font-weight:500;min-width:72px;padding:7px 16px;border-radius:4px;cursor:pointer;}
+#f .ok{background:#8ab4f8;border:1px solid #8ab4f8;color:#202124;}
+#f .no{background:transparent;border:1px solid #5f6368;color:#8ab4f8;}
 #f button:disabled{opacity:.6;cursor:default;}
 </style>
 </head>
 <body>
-<div id="m"><form id="f" autocomplete="off" hidden><label for="p">パスワードを入力してください</label><input id="p" type="password" autocomplete="current-password" required><button type="submit">開く</button></form></div>
+<div id="m"><form id="f" autocomplete="off" hidden><label for="p">パスワードを入力してください</label><input id="p" type="password" autocomplete="current-password" required><div class="b"><button type="submit" class="ok">OK</button><button type="button" class="no">キャンセル</button></div></form></div>
 <script>
 // 2026-12-19: 衛星画像のダウンロードの進み具合を出すために sw.js を入れておく(通知の許可は求めない)
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -52,12 +57,20 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
     document.close();
   }
   // 2026-12-19: ブラウザの入力ダイアログ(見出しに「kw15-bot.github.io の内容」と出る)をやめ、ページの中の欄で聞く(ユーザー指示)
-  const f = document.getElementById('f'), p = document.getElementById('p'), go = f.querySelector('button');
+  const f = document.getElementById('f'), p = document.getElementById('p'), go = f.querySelector('.ok');
   function ask(){
     if (!(window.crypto && crypto.subtle)){ m.textContent = 'https で開いてください'; return; }
+    m.firstChild.nodeType === 3 && m.firstChild.remove();
     f.hidden = false;
     p.focus();
   }
+  // キャンセル: 前と同じく、下地を押したらもう一度聞く
+  f.querySelector('.no').addEventListener('click', ev => {
+    ev.stopPropagation();
+    f.hidden = true; p.value = '';
+    m.insertBefore(document.createTextNode('画面をタップするとパスワードを入力できます'), f);
+    document.body.addEventListener('click', ask, { once: true });
+  });
   f.addEventListener('submit', async ev => {
     ev.preventDefault();
     const pw = p.value;
