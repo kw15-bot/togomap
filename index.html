@@ -99,7 +99,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
     if (a){ show(page(a), pw, null, a.files); return; }
     const x = await open('1', pw);
     if (x && (a = await open('0', x.k))){
-      show(page(a), x.k, { js: x.js, css: x.css, satHtml: x.sat, satKey: x.s || pw }, a.files);
+      show(page(a), x.k, { js: x.js, css: x.css, satHtml: x.sat, satKey: x.s || pw, aisHtml: x.ais }, a.files);
       return;
     }
     go.disabled = false; p.disabled = false;   // 違うときは何も言わずに入れ直してもらう
