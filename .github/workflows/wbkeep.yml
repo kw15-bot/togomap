@@ -1,0 +1,35 @@
+name: wbkeep
+on:
+  workflow_dispatch: {}
+  # schedule は観測開始を承認後に有効化する(休眠中は手動起動のみ)
+  # schedule:
+  #   - cron: "17 */4 * * *"   # 4時間おき(観測用・一時的)
+permissions:
+  contents: read
+concurrency:
+  group: wbkeep
+  cancel-in-progress: false
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache/restore@v4
+        with:
+          path: wbstate
+          key: wbkeep-${{ github.run_id }}
+          restore-keys: wbkeep-
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm i -D playwright@1.49
+      - run: npx playwright install --with-deps chromium
+      - run: node .github/wbkeep.js
+        env:
+          K7: ${{ secrets.K7 }}
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: wbstate
+          key: wbkeep-${{ github.run_id }}
