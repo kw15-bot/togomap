@@ -7,6 +7,9 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
+function subHash(ss){const c=(ss.cookies||[]).find(x=>x.name==='SUB');return c?crypto.createHash('sha256').update(c.value).digest('hex').slice(0,8):'';}
+async function egressIp(){try{const r=await fetch('https://api.ipify.org?format=text');return (await r.text()).trim().slice(0,45);}catch(e){return 'n/a';}}
 
 const DIR = 'wbstate';
 const STATE = path.join(DIR, 'state.json');      // Playwright storageState(cookie+localStorage)
@@ -98,12 +101,18 @@ async function hop(label, opts){
   const nowIso=new Date().toISOString();
   const day=(Date.now()-Date.parse(LOGIN_ISO))/86400000;
   if(!meta.since) meta.since=nowIso;
-  let opts;
-  if (fs.existsSync(STATE)) opts={ storageState: STATE, dwellMs: 180000 };
-  else { const seed=parse((process.env.K7||'').trim()); if(!seed.SUB){console.log('状態もK7も無い');process.exit(1);} opts={ seed, dwellMs: 180000 }; }
+  const ip = await egressIp();
+  let opts, source;
+  if (fs.existsSync(STATE)) { opts={ storageState: STATE, dwellMs: 180000 }; source='carry(引き継ぎ)'; }
+  else { const seed=parse((process.env.K7||'').trim()); if(!seed.SUB){console.log('状態もK7も無い');process.exit(1);} opts={ seed, dwellMs: 180000 }; source='seed(K7再種まき)'; }
+  console.log(`[single] source=${source}  egressIP=${ip}  stateExists=${fs.existsSync(STATE)}`);
   const r = await hop('single', opts);
+  const sh = subHash(r.ss);
+  if(!meta.sub0) meta.sub0 = sh;         // 開始時のSUB指紋(値は保存しない。変化検知用)
+  const subChanged = !!(sh && meta.sub0 && sh!==meta.sub0);
+  console.log(`[single] SUB指紋 開始=${meta.sub0||'?'} 今回=${sh||'無'}  開始から変化(=巻き直しの兆候)=${subChanged}`);
   if (r.loggedIn) fs.writeFileSync(STATE, JSON.stringify(r.ss)); // ログイン維持時だけ更新(guestで汚さない)
-  meta.runs=(meta.runs||[]).concat([{t:nowIso,day:+day.toFixed(2),loggedIn:r.loggedIn,captcha:r.captcha,visitor:r.visitor,status:r.tlStatus}]).slice(-120);
+  meta.runs=(meta.runs||[]).concat([{t:nowIso,day:+day.toFixed(2),loggedIn:r.loggedIn,captcha:r.captcha,visitor:r.visitor,status:r.tlStatus,source,ip,subChanged}]).slice(-120);
   fs.writeFileSync(META, JSON.stringify(meta));
   const maxOk=meta.runs.filter(x=>x.loggedIn).reduce((a,x)=>Math.max(a,x.day),0);
   const firstFail=meta.runs.find(x=>!x.loggedIn);
