@@ -1,9 +1,18 @@
 name: wbkeep
 on:
-  workflow_dispatch: {}
-  # schedule は観測開始を承認後に有効化する(休眠中は手動起動のみ)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "chain(事前チェック) or single(本観測1step)"
+        required: false
+        default: "chain"
+      hops:
+        description: "chain時のhop数"
+        required: false
+        default: "3"
+  # schedule は事前チェック合格後に有効化する(それまで手動起動のみ)
   # schedule:
-  #   - cron: "17 */4 * * *"   # 4時間おき(観測用・一時的)
+  #   - cron: "17 */4 * * *"
 permissions:
   contents: read
 concurrency:
@@ -28,6 +37,8 @@ jobs:
       - run: node .github/wbkeep.js
         env:
           K7: ${{ secrets.K7 }}
+          MODE: ${{ github.event.inputs.mode }}
+          HOPS: ${{ github.event.inputs.hops }}
       - if: always()
         uses: actions/cache/save@v4
         with:
