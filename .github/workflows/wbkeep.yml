@@ -10,8 +10,8 @@ on:
         description: "chain時のhop数"
         required: false
         default: "3"
-  schedule:
-    - cron: "17 */4 * * *"   # 4時間おき(観測用・一時的。判定後に撤去)
+  # GitHub schedule は初回スキップ/遅延が多く観測データが欠落したため不使用。
+  # 代わりにセッション側の予約(6hおき)が workflow_dispatch で起動する。
 permissions:
   contents: read
 concurrency:
