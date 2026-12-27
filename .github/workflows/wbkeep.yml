@@ -10,9 +10,8 @@ on:
         description: "chain時のhop数"
         required: false
         default: "3"
-  # schedule は事前チェック合格後に有効化する(それまで手動起動のみ)
-  # schedule:
-  #   - cron: "17 */4 * * *"
+  schedule:
+    - cron: "17 */4 * * *"   # 4時間おき(観測用・一時的。判定後に撤去)
 permissions:
   contents: read
 concurrency:

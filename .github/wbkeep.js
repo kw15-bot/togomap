@@ -45,7 +45,7 @@ async function hop(label, opts){
   const page = await ctx.newPage();
   let captcha=false, visitor=false, sso=false;
   page.on('request',(r)=>{const u=r.url();
-    if(/geetest|\/captcha|verifycenter/i.test(u)) captcha=true;
+    if(/\/captcha\/|verifycenter|aqb\.weibo\.com/i.test(u)) captcha=true; // geetest素材の同梱は誤検知なので除外
     if(/\/visitor\/(visitor|genvisitor)/i.test(u)) visitor=true;
     if(/sso\/login\.php/i.test(u)) sso=true;
   });
