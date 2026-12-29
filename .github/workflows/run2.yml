@@ -1,39 +1,35 @@
-name: wbkeep
+name: run
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "chain(事前チェック) or single(本観測1step)"
         required: false
         default: "chain"
       hops:
-        description: "chain時のhop数"
         required: false
         default: "3"
-  # GitHub schedule は初回スキップ/遅延が多く観測データが欠落したため不使用。
-  # 代わりにセッション側の予約(6hおき)が workflow_dispatch で起動する。
 permissions:
   contents: read
 concurrency:
-  group: wbkeep
+  group: run2
   cancel-in-progress: false
 jobs:
-  keep:
+  r:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/cache/restore@v4
         with:
-          path: wbstate
-          key: wbkeep-${{ github.run_id }}
-          restore-keys: wbkeep-
+          path: d2
+          key: r2-${{ github.run_id }}
+          restore-keys: r2-
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
       - run: npm i -D playwright@1.49
       - run: npx playwright install --with-deps chromium
-      - run: node .github/wbkeep.js
+      - run: node .github/r2.js
         env:
           K7: ${{ secrets.K7 }}
           MODE: ${{ github.event.inputs.mode }}
@@ -41,5 +37,5 @@ jobs:
       - if: always()
         uses: actions/cache/save@v4
         with:
-          path: wbstate
-          key: wbkeep-${{ github.run_id }}
+          path: d2
+          key: r2-${{ github.run_id }}

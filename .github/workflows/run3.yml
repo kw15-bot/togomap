@@ -1,0 +1,35 @@
+name: run
+on:
+  schedule:
+    - cron: "15 19 * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: run3
+  cancel-in-progress: false
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: r
+        run: |
+          set -u
+          work="$(mktemp -d)"; cd "$work"
+          git init -q
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          for a in 1 2 3 4 5 6; do
+            if ! git fetch -q --depth=1 origin data; then sleep 5; continue; fi
+            X="$(git rev-parse FETCH_HEAD)"
+            T="$(git rev-parse FETCH_HEAD^{tree})"
+            p="$(git cat-file -p "$X" | grep -c '^parent ' || true)"
+            echo "a=$a head=$X tree=$T p=$p"
+            if [ "$p" = "0" ]; then echo "noop"; exit 0; fi
+            new="$(git commit-tree "$T" -m "update")"
+            if git push --force-with-lease=refs/heads/data:"$X" origin "$new:refs/heads/data"; then echo "ok tree=$T"; exit 0; fi
+            sleep 6
+          done
+          echo "::warning::deferred"; exit 0
