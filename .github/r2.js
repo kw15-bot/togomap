@@ -29,8 +29,9 @@ function seedCookies(map){
 function counts(ss){
   const ck=(ss.cookies||[]).length;
   const ls=(ss.origins||[]).reduce((a,o)=>a+((o.localStorage||[]).length),0);
+  const ix=(ss.origins||[]).reduce((a,o)=>a+((o.indexedDB||[]).length),0);
   const hasKey=(ss.cookies||[]).some(c=>c.name===KA);
-  return {ck,ls,hasKey};
+  return {ck,ls,ix,hasKey};
 }
 
 async function hop(label, opts){
@@ -61,11 +62,13 @@ async function hop(label, opts){
   if(/\u5b89\u5168\u9a8c\u8bc1|\u62d6\u52a8|\u6ed1\u5757|\u8bf7\u5b8c\u6210/i.test(body)) g1=true;
   let tl={status:0,ok:false,n:0};
   try{ tl=await page.evaluate(async(url)=>{const res=await fetch(url,{credentials:'include'});let ok=false,n=0;try{const j=await res.json();ok=!!(j&&j.ok);n=((j.data||{}).list||[]).length;}catch(e){}return {status:res.status,ok,n};}, EP); }catch(e){}
-  const ss = await ctx.storageState();
+  let ss;
+  try { ss = await ctx.storageState({ indexedDB: true }); }
+  catch(e){ ss = await ctx.storageState(); }
   await browser.close();
   const ok = tl.ok && tl.n>0;
   const c = counts(ss);
-  console.log(`[r] ${label} ${JSON.stringify({li:ok?1:0,st:tl.status,n:tl.n,ck:c.ck,ls:c.ls,k:c.hasKey?1:0,g2:g2?1:0,g1:g1?1:0,g3:g3?1:0})}`);
+  console.log(`[r] ${label} ${JSON.stringify({li:ok?1:0,st:tl.status,n:tl.n,ck:c.ck,ls:c.ls,ix:c.ix,k:c.hasKey?1:0,g2:g2?1:0,g1:g1?1:0,g3:g3?1:0})}`);
   return { ss, ok, g1, g2, tlStatus: tl.status };
 }
 
@@ -94,8 +97,8 @@ async function hop(label, opts){
   const day=(Date.now()-Date.parse(meta.since))/86400000;
   const ip = await egressIp();
   let opts, source;
-  if (fs.existsSync(STATE)) { opts={ storageState: STATE, dwellMs: 180000 }; source='c'; }
-  else { const seed=parse((process.env.K7||'').trim()); if(!seed[KA]){console.log('[r] no state/seed');process.exit(1);} opts={ seed, dwellMs: 180000 }; source='s'; }
+  if (fs.existsSync(STATE)) { opts={ storageState: STATE, dwellMs: 600000 }; source='c'; }
+  else { const seed=parse((process.env.K7||'').trim()); if(!seed[KA]){console.log('[r] no state/seed');process.exit(1);} opts={ seed, dwellMs: 600000 }; source='s'; }
   const r = await hop('m', opts);
   const sh = fp(r.ss);
   if(!meta.f0) meta.f0 = sh;
@@ -104,5 +107,5 @@ async function hop(label, opts){
   meta.runs=(meta.runs||[]).concat([{t:nowIso,day:+day.toFixed(2),li:r.ok,g1:r.g1,g2:r.g2,st:r.tlStatus,src:source,ip,ch:changed}]).slice(-120);
   fs.writeFileSync(META, JSON.stringify(meta));
   const maxOk=meta.runs.filter(x=>x.li).reduce((a,x)=>Math.max(a,x.day),0);
-  console.log(`[r] S ${JSON.stringify({src:source,ip,d:+day.toFixed(2),f0:meta.f0||'',fp:sh||'',ch:changed?1:0,li:r.ok?1:0,st:r.tlStatus,g2:r.g2?1:0,g1:r.g1?1:0,max:+maxOk.toFixed(2)})}`);
+  console.log(`[r] S ${JSON.stringify({src:source,ip,d:+day.toFixed(2),f0:meta.f0||'',fp:sh||'',ch:changed?1:0,li:r.ok?1:0,st:r.tlStatus,ix:counts(r.ss).ix,g2:r.g2?1:0,g1:r.g1?1:0,max:+maxOk.toFixed(2)})}`);
 })().catch(e=>{console.log('[r] ERR',String(e).slice(0,160));process.exit(1);});
