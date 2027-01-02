@@ -1,0 +1,32 @@
+name: run
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: run4
+  cancel-in-progress: false
+jobs:
+  r:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache/restore@v4
+        with:
+          path: d4
+          key: r4-${{ github.run_id }}
+          restore-keys: r4-
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm i -D playwright@1.51
+      - run: npx playwright install --with-deps chromium
+      - run: node .github/r4.js
+        env:
+          K7: ${{ secrets.K7 }}
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: d4
+          key: r4-${{ github.run_id }}
